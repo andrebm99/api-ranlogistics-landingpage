@@ -4,7 +4,6 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { CreateContactDto } from './dto/create-contact.dto.js';
-import { UpdateContactDto } from './dto/update-contact.dto.js';
 import { Resend } from 'resend';
 
 import { ConfigService } from '@nestjs/config';
@@ -59,21 +58,21 @@ export class ContactService {
       console.error('Error al momento de verificar reCATCHA', error);
       return false;
     }
-  }  
+  }
 
   async create(createContactDto: CreateContactDto) {
     const isPerson = await this.verifyRecaptcha(
       createContactDto.recaptchaToken,
-    ); 
+    );
 
     if (!isPerson) {
       throw new BadRequestException(
         'Error al validar reCAPTCHA, vuelva a intentarlo.',
       );
-    } 
+    }
 
     const item = {
-      id: randomUUID(),
+      id: randomUUID().split('-')[0],
       full_name: createContactDto.full_name,
       email: createContactDto.email,
       phone: createContactDto.phone,
@@ -90,15 +89,15 @@ export class ContactService {
         }),
       );
     } catch (error) {
-      console.error('DB ERROR: ', error);
+      console.error('CREATE MESSAGE ERROR: ', error);
       throw new InternalServerErrorException(
-        'Error al guardar en la tabla contact',
+        'Error al guardar en TABLE_CONTACT',
       );
     }
 
     try {
       await this.resend.emails.send({
-        from: 'RAN Logistics <notificaciones@ranlogistics.pe>',
+        from: 'RAN Logistics <notificaciones@andrebm.me>',
         to: [process.env.EMAIL || 'ronaldobayona65@gmail.com'],
         subject: `Nuevo mensaje de ${createContactDto.full_name}`,
         html: `
@@ -243,19 +242,101 @@ export class ContactService {
     return item;
   }
 
-  findAll() {
-    return `This action returns all contact`;
+  async findAll() {
+    try {
+      const search = await dynamodb.send(
+        new ScanCommand({
+          TableName: this.getTableContact(),
+        }),
+      );
+      return search.Items ?? [];
+    } catch (error) {
+      console.error('FIND ALL ERROR: ', error);
+      throw new InternalServerErrorException(
+        'Error al listar todos los mensajes de contacto de la base de datos.',
+      );
+    }
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} contact`;
+  async findOne(id: string) {
+    try {
+      const result = await dynamodb.send(
+        new GetCommand({
+          TableName: this.tableContact,
+          Key: { id },
+        }),
+      );
+      return result.Item ?? null;
+    } catch (error) {
+      console.error('SEARCH ERROR: ', error);
+      throw new InternalServerErrorException(
+        'Error al buscar el mensaje por ID',
+      );
+    }
   }
 
-  update(id: number, updateContactDto: UpdateContactDto) {
-    return `This action updates a #${id} contact`;
+  async update(id: string, updateContactoDto: any) {
+    const expressions: string[] = [];
+    const values: Record<string, any> = {};
+    const names: Record<string, string> = {};
+
+    const fields = [
+      'full_name',
+      'email',
+      'phone',
+      'company',
+      'reason',
+      'message',
+    ];
+
+    for (const field of fields) {
+      const value = updateContactoDto[field];
+
+      if (field === 'phone' ? !!value : value !== undefined) {
+        expressions.push(`#${field} = :${field}`);
+        values[`:${field}`] = value;
+        names[`#${field}`] = field;
+      }
+    }
+
+    if (expressions.length === 0) return null;
+
+    try {
+      const result = await dynamodb.send(
+        new UpdateCommand({
+          TableName: this.getTableContact(),
+          Key: { id },
+          UpdateExpression: `SET ${expressions.join(', ')}`,
+          ExpressionAttributeNames: names,
+          ExpressionAttributeValues: values,
+          ReturnValues: 'ALL_NEW',
+        }),
+      );
+
+      return result.Attributes;
+    } catch (error) {
+      console.error('UPDATE ERROR: ', error);
+      throw new InternalServerErrorException(
+        `Error al actualizar el formulario de contacto`,
+      );
+    }
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} contact`;
+  async remove(id: string) {
+    try {
+      await dynamodb.send(
+        new DeleteCommand({
+          TableName: this.tableContact,
+          Key: { id },
+        }),
+      );
+
+      return { delete: true };
+    } catch (error) {
+      console.error('DELETE ERROR: ', error);
+      throw new InternalServerErrorException(
+        'Error al eliminar el mensaje por ID',
+      );
+    }
   }
 }
