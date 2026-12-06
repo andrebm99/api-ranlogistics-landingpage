@@ -1,0 +1,151 @@
+{
+  "C:\\Users\\ronal\\Documents\\Projects\\ran-logistics-web\\api-ranlogistics-landingpage\\serverless.yml": {
+    "versionFramework": "4.46.0",
+    "servicePath": "C:\\Users\\ronal\\Documents\\Projects\\ran-logistics-web\\api-ranlogistics-landingpage\\serverless.yml",
+    "serviceConfigFileName": "serverless.yml",
+    "service": {
+      "org": "ghosth4ck",
+      "app": "landing",
+      "service": "ran-logistics-landingpage",
+      "useDotenv": true,
+      "provider": {
+        "name": "aws",
+        "runtime": "nodejs22.x",
+        "architecture": "x86_64",
+        "stage": "production",
+        "region": "us-east-1",
+        "profile": "ronaldobayonadev",
+        "memorySize": 2048,
+        "logRetentionInDays": 1,
+        "timeout": 15,
+        "environment": {
+          "TABLE_CONTACT": "ran_logistics_contact",
+          "TABLE_USUARIOS": "usuarios",
+          "TABLA_PUBLICITY": "publicity",
+          "API_KEY": "<REDACTED>",
+          "RECAPTCHA_SECRET_KEY": "<REDACTED>",
+          "JWT_SECRET": "<REDACTED>",
+          "JWT_EXPIRES": "3d"
+        },
+        "iam": {
+          "role": {
+            "statements": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "dynamodb:PutItem",
+                  "dynamodb:GetItem",
+                  "dynamodb:UpdateItem",
+                  "dynamodb:DeleteItem",
+                  "dynamodb:Scan",
+                  "dynamodb:Query"
+                ],
+                "Resource": [
+                  "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/contacto",
+                  "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/contacto/index/*",
+                  "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/usuarios",
+                  "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/usuarios/index/*",
+                  "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/publicity",
+                  "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/publicity/index/*"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "functions": {
+        "api": {
+          "handler": "dist/lambda.handler",
+          "events": [
+            {
+              "httpApi": {
+                "method": "any",
+                "path": "/{proxy+}"
+              }
+            }
+          ]
+        }
+      },
+      "plugins": [
+        "serverless-jetpack",
+        "serverless-offline"
+      ]
+    },
+    "provider": {
+      "name": "aws",
+      "runtime": "nodejs22.x",
+      "architecture": "x86_64",
+      "stage": "production",
+      "region": "us-east-1",
+      "profile": "ronaldobayonadev",
+      "memorySize": 2048,
+      "logRetentionInDays": 1,
+      "timeout": 15,
+      "environment": {
+        "TABLE_CONTACT": "ran_logistics_contact",
+        "TABLE_USUARIOS": "usuarios",
+        "TABLA_PUBLICITY": "publicity",
+        "API_KEY": "<REDACTED>",
+        "RECAPTCHA_SECRET_KEY": "<REDACTED>",
+        "JWT_SECRET": "<REDACTED>",
+        "JWT_EXPIRES": "3d"
+      },
+      "iam": {
+        "role": {
+          "statements": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:PutItem",
+                "dynamodb:GetItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:Scan",
+                "dynamodb:Query"
+              ],
+              "Resource": [
+                "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/contacto",
+                "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/contacto/index/*",
+                "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/usuarios",
+                "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/usuarios/index/*",
+                "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/publicity",
+                "arn:aws:dynamodb:us-east-1:${aws:accountId}:table/publicity/index/*"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "dashboard": {
+      "isEnabledForService": true,
+      "requiredAuthentication": false,
+      "orgFeaturesInUse": {
+        "providers": false,
+        "monitoring": false
+      },
+      "orgObservabilityIntegrations": null,
+      "serviceAppId": "NL5TDzk5FY82g4mVM3",
+      "serviceProvider": null,
+      "instanceParameters": null
+    },
+    "error": {
+      "message": "Cannot resolve '${env:API_KEY}' variable at 'provider.environment.API_KEY'. No value is available for this variable, and no default value was provided. Please check your variable definitions or provide a default value.",
+      "stack": "Error: Cannot resolve '${env:API_KEY}' variable at 'provider.environment.API_KEY'. No value is available for this variable, and no default value was provided. Please check your variable definitions or provide a default value.\n    at _ResolverManager.resolve (file:///C:/Users/ronal/.serverless/releases/4.46.0/package/dist/sf-core.js:3372:40175)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async #handlePlaceholderNode (file:///C:/Users/ronal/.serverless/releases/4.46.0/package/dist/sf-core.js:3372:37675)\n    at async file:///C:/Users/ronal/.serverless/releases/4.46.0/package/dist/sf-core.js:3372:35509\n    at async processNodeAndHandleCompletion (file:///C:/Users/ronal/.serverless/releases/4.46.0/package/dist/sf-core.js:3372:18756)",
+      "code": "MISSING_VARIABLE_RESULT"
+    },
+    "serviceRawFile": "org: ghosth4ck\r\napp: landing\r\nservice: ran-logistics-landingpage\r\nuseDotenv: true\r\n\r\nprovider:\r\n  name: aws\r\n  runtime: nodejs22.x\r\n  architecture: x86_64\r\n  stage: production\r\n  region: us-east-1\r\n  profile: ronaldobayonadev\r\n  memorySize: 2048\r\n  logRetentionInDays: 1\r\n  timeout: 15\r\n\r\n  environment:\r\n    TABLE_CONTACT: ${env:TABLE_CONTACT, 'contacto'}\r\n    TABLE_USUARIOS: ${env:TABLE_USUARIOS, 'usuarios'}\r\n    TABLA_PUBLICITY: ${env:TABLA_PUBLICITY, 'publicity'}\r\n    API_KEY: ${env:API_KEY}\r\n    RECAPTCHA_SECRET_KEY: ${env:RECAPTCHA_SECRET_KEY}\r\n    JWT_SECRET: ${env:JWT_SECRET}\r\n    JWT_EXPIRES: ${env:JWT_EXPIRES, '3d'}\r\n\r\n\r\n  iam:\r\n    role:\r\n      statements:\r\n        - Effect: Allow\r\n          Action:\r\n            - dynamodb:PutItem\r\n            - dynamodb:GetItem\r\n            - dynamodb:UpdateItem\r\n            - dynamodb:DeleteItem\r\n            - dynamodb:Scan\r\n            - dynamodb:Query\r\n          Resource:\r\n            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/contacto'\r\n            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/contacto/index/*'\r\n            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/usuarios'\r\n            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/usuarios/index/*'\r\n            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/publicity'\r\n            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/publicity/index/*'\r\n\r\nfunctions:\r\n  api:\r\n    handler: dist/lambda.handler\r\n    events:\r\n      - httpApi:\r\n          method: any\r\n          path: /{proxy+}\r\n\r\nplugins:\r\n  - serverless-jetpack\r\n  - serverless-offline",
+    "command": [
+      "deploy"
+    ],
+    "options": {},
+    "orgId": "f032b8c2-e08b-4747-bee5-e926c6b96007",
+    "orgName": "ghosth4ck",
+    "userId": "5Nff11ZRpXrBhXVTXN",
+    "userName": "ghosth4ck",
+    "serviceProviderAwsCfStackId": null,
+    "serviceProviderAwsCfStackCreated": null,
+    "serviceProviderAwsCfStackUpdated": null,
+    "serviceProviderAwsCfStackStatus": null,
+    "serviceProviderAwsCfStackOutputs": null
+  }
+}

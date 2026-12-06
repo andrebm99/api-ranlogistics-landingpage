@@ -54,5 +54,6 @@ async function bootstrap() {
   const port = app.get(ConfigService);
   await app.listen(process.env.PORT ?? 3000);
   console.log(`LA API CORRE EN: http://localhost:${port.get('PORT')}`);
+  console.log(`SWAGGER CORRE EN: http://localhost:${port.get('PORT')}/swagger`);
 }
 await bootstrap();

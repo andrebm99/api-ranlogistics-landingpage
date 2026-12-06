@@ -15,9 +15,9 @@ provider:
   timeout: 15
 
   environment:
-    TABLE_CONTACT: ${env:TABLE_CONTACT, 'contacto'}
-    TABLE_USUARIOS: ${env:TABLE_USUARIOS, 'usuarios'}
-    TABLA_PUBLICITY: ${env:TABLA_PUBLICITY, 'publicity'}
+    TABLE_CONTACT: ${env:TABLE_CONTACT, 'ran_logistics_contact'}
+    TABLE_USUARIOS: ${env:TABLE_USUARIOS, 'ran_logistics_users'}
+    TABLE_QUOTE: ${env:TABLE_QUOTE, 'ran_logistics_quote'}
     API_KEY: ${env:API_KEY}
     RECAPTCHA_SECRET_KEY: ${env:RECAPTCHA_SECRET_KEY}
     JWT_SECRET: ${env:JWT_SECRET}
@@ -36,12 +36,13 @@ provider:
             - dynamodb:Scan
             - dynamodb:Query
           Resource:
-            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/contacto'
-            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/contacto/index/*'
-            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/usuarios'
-            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/usuarios/index/*'
-            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/publicity'
-            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/publicity/index/*'
+            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/ran_logistics_contact'
+            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/ran_logistics_contact/index/*'
+            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/ran_logistics_users'
+            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/ran_logistics_users/index/*'
+            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/ran_logistics_quote'
+            - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/ran_logistics_quote/index/*'
+            
 
 functions:
   api:

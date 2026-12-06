@@ -25,7 +25,7 @@ export class CreateContactDto {
  @ApiProperty({ required: true })
  @IsString()
  reason: string;
- 
+
  @ApiProperty({ required: true })
  @IsString()
  message: string;   
