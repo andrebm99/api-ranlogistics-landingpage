@@ -14,7 +14,26 @@ provider:
   logRetentionInDays: 1
   timeout: 15
 
+  httpApi:
+    cors:
+      allowedOrigins:
+        - ${env:QUOTE_FRONTEND_ORIGIN, 'https://ranlogistics.pe'}
+      allowedHeaders:
+        - Content-Type
+        - Idempotency-Key
+        - Authorization
+      allowedMethods:
+        - POST
+        - GET
+        - PATCH
+        - DELETE
+        - OPTIONS
+
   environment:
+    TABLE_QUOTE: !Ref QuoteTable
+    API_RESEND: ${env:API_RESEND, env:API_KEY}
+    QUOTE_EMAIL_FROM: ${env:QUOTE_EMAIL_FROM, ''}
+    QUOTE_RECAPTCHA_HOSTNAME: ${env:QUOTE_RECAPTCHA_HOSTNAME, 'ranlogistics.pe'}
     TABLE_CONTACT: ${env:TABLE_CONTACT, 'contacto'}
     TABLE_USUARIOS: ${env:TABLE_USUARIOS, 'usuarios'}
     TABLA_PUBLICITY: ${env:TABLA_PUBLICITY, 'publicity'}
@@ -42,6 +61,30 @@ provider:
             - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/usuarios/index/*'
             - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/publicity'
             - 'arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/publicity/index/*'
+
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:UpdateItem
+          Resource: !GetAtt QuoteTable.Arn
+
+resources:
+  Resources:
+    QuoteTable:
+      Type: AWS::DynamoDB::Table
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
+      Properties:
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        PointInTimeRecoverySpecification:
+          PointInTimeRecoveryEnabled: true
 
 functions:
   api:

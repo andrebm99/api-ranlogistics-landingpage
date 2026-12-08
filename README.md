@@ -130,3 +130,35 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Cotizaciones y asesorías
+
+`POST /quote` recibe el formulario web y responde con `id` y `creadoEn`
+cuando la solicitud está en DynamoDB y Resend ha aceptado el correo de
+confirmación dirigido al email del formulario.
+El contrato y los códigos de respuesta están disponibles en `/swagger`.
+
+- Ambas modalidades requieren nombres, apellidos, correo, teléfono,
+  consentimiento (`true`) y un token vigente de reCAPTCHA v2.
+- Una cotización requiere servicio, origen, destino y mercancía. Peso y volumen
+  son opcionales y admiten decimales desde 0.001. Una asesoría requiere un mensaje.
+- Empresa y RUC son opcionales. Si se informa un RUC, debe tener 11 dígitos.
+- Enviar `Idempotency-Key` como UUID v4. Ante un error recuperable, reenviar
+  los mismos datos y la misma clave con un token de reCAPTCHA nuevo. Si la clave
+  se usó con datos diferentes, se devuelve `409`.
+
+Configurar estas variables en el entorno de la API.
+
+| Variable | Valor |
+| --- | --- |
+| `TABLE_QUOTE` | Tabla DynamoDB con clave de partición `id` de tipo String en la región del cliente. Serverless la toma del recurso `QuoteTable`. |
+| `RECAPTCHA_SECRET_KEY` | Secreto del sitio de reCAPTCHA v2. |
+| `QUOTE_RECAPTCHA_HOSTNAME` | Dominio exacto que Google reporta para el formulario, sin esquema ni puerto. |
+| `API_RESEND` | Clave del entorno de Resend. |
+| `QUOTE_EMAIL_FROM` | Remitente verificado en Resend. |
+| `QUOTE_FRONTEND_ORIGIN` | Origen HTTPS del frontend, o URL local durante desarrollo. |
+
+Las solicitudes sin `notificadoEn` se pueden localizar en DynamoDB por su
+referencia. El reintento desde el formulario usa la misma clave en Resend. Si
+el visitante abandona el formulario, el equipo puede recuperar la solicitud
+guardada y verificar la entrega en Resend antes de reenviarla manualmente.

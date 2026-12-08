@@ -15,6 +15,21 @@ async function bootstrap() {
     }),
   );
 
+  const configService = app.get(ConfigService); 
+
+  const allowedOrigins = [
+    configService.get<string>('QUOTE_FRONTEND_ORIGIN'),
+    configService.get<string>('LOCALHOST'),
+  ]
+    .map((origin) => origin?.trim())
+    .filter((origin): origin is string => Boolean(origin)); 
+
+  app.enableCors({
+    origin: allowedOrigins,
+    methods: ['GET', 'PUT', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedOrigins: ['Content-Type', 'Authorization', 'Indempotency-Key'],
+  }); 
+
   const config = new DocumentBuilder()
     .setTitle('API RAN LOGISTICS')
     .setDescription('Desarrollo de la API para la empresa Ran Logistics')
