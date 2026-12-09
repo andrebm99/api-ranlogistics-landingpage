@@ -26,27 +26,27 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @ApiOperation({ summary: 'Creando usuario' })
-  // @UseGuards(JwtAuthGuard, RolesGuards)
-  // @ApiBearerAuth('JWT')
-  // @Roles(Role.Dev)
+  @UseGuards(JwtAuthGuard, RolesGuards)
+  @ApiBearerAuth('JWT')
+  @Roles(Role.Dev)
   @Post()
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
 
   @ApiOperation({ summary: 'Listando todos los usuarios' })
-  // @UseGuards(JwtAuthGuard, RolesGuards)
-  // @ApiBearerAuth('JWT')
-  // @Roles(Role.Dev)
+   @UseGuards(JwtAuthGuard, RolesGuards)
+  @ApiBearerAuth('JWT')
+  @Roles(Role.Dev)
   @Get()
   findAll() {
     return this.usersService.findAll();
   }
 
   @ApiOperation({ summary: 'Buscando por Email' })
-  // @UseGuards(JwtAuthGuard, RolesGuards)
-  // @ApiBearerAuth('JWT')
-  // @Roles(Role.Dev)
+  @UseGuards(JwtAuthGuard, RolesGuards)
+  @ApiBearerAuth('JWT')
+  @Roles(Role.Dev)
   @UsePipes(new ValidationPipe({ transform: true }))
   @Get(':email')
   async getUser(@Param('email') email: string) {
@@ -61,18 +61,18 @@ export class UsersController {
   }
 
   @ApiOperation({ summary: 'Actualizar usuario' })
-  // @UseGuards(JwtAuthGuard, RolesGuards)
-  // @ApiBearerAuth('JWT')
-  // @Roles(Role.Dev)
+   @UseGuards(JwtAuthGuard, RolesGuards)
+  @ApiBearerAuth('JWT')
+  @Roles(Role.Dev)
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(id, updateUserDto);
   }
 
   @ApiOperation({ summary: 'Eliminar usuario' })
-  // @UseGuards(JwtAuthGuard, RolesGuards)
-  // @ApiBearerAuth('JWT')
-  // @Roles(Role.Dev)
+  @UseGuards(JwtAuthGuard, RolesGuards)
+  @ApiBearerAuth('JWT')
+  @Roles(Role.Dev)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);

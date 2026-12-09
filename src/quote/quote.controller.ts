@@ -4,8 +4,6 @@ import {
   Controller,
   Headers,
   Post,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -26,14 +24,6 @@ import { QuoteResponseDto } from './dto/quote-response.dto.js';
 export class QuoteController {
   constructor(private readonly quoteService: QuoteService) {}
 
-  @Post()
-  @UsePipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  )
   @ApiOperation({ summary: 'Registrar y notificar una cotización o asesoría' })
   @ApiHeader({
     name: 'Idempotency-Key',
@@ -50,6 +40,7 @@ export class QuoteController {
   @ApiServiceUnavailableResponse({
     description: 'No se pudo completar el envío. Reintenta con la misma clave.',
   })
+  @Post()
   create(
     @Headers('idempotency-key') id: string | undefined,
     @Body() createQuoteDto: CreateQuoteDto,

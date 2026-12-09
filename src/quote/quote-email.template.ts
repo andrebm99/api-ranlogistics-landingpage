@@ -1,3 +1,32 @@
+import type { Quote } from './entities/quote.entity.js';
+
+export function buildQuoteEmail(quote: Quote) {
+  const tipo = quote.tipoSolicitud === 'cotizacion' ? 'Cotización' : 'Asesoría';
+  const campos = [
+    ['Referencia', quote.id],
+    ['Nombre', `${quote.nombres} ${quote.apellidos}`],
+    ['Correo', quote.email],
+    ['Teléfono', quote.telefono],
+    ['Empresa', quote.empresa],
+    ['RUC', quote.ruc],
+    ['Servicio', quote.servicio],
+    ['Origen', quote.origen],
+    ['Destino', quote.destino],
+    ['Mercancía', quote.mercancia],
+    ['Peso (kg)', quote.pesoKg],
+    ['Volumen (m³)', quote.volumenM3],
+  ] as const;
+
+  return {
+    subject: `Solicitud recibida · ${tipo} · ${quote.id}`,
+    html: renderQuoteEmail(tipo, campos, quote.mensaje),
+    text: [...campos, ['Mensaje', quote.mensaje] as const]
+      .filter(([, valor]) => valor !== undefined)
+      .map(([etiqueta, valor]) => `${etiqueta}: ${valor}`)
+      .join('\n'),
+  };
+}
+
 const htmlEntities: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -13,7 +42,7 @@ function escapeHtml(value: string | number): string {
   );
 }
 
-export function renderQuoteEmail(
+function renderQuoteEmail(
   tipo: string,
   campos: ReadonlyArray<readonly [string, string | number | undefined]>,
   mensaje?: string,

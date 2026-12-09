@@ -14,10 +14,15 @@ import { QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { Resend } from 'resend';
+import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class UsersService {
   private readonly tableUsers = process.env.TABLE_USERS;
   private readonly resend: Resend;
+
+  constructor(private readonly config: ConfigService) {
+    this.resend = new Resend(this.config.get<string>(`API_RESEND`));
+  }
 
   private getTableUsers(): string {
     if (!this.tableUsers) {
@@ -69,8 +74,8 @@ export class UsersService {
 
     try {
       await this.resend.emails.send({
-        from: 'RAN Logistics <notificaciones@ranlogistics.pe>',
-        to: [process.env.EMAIL || 'ronaldobayona65@gmail.com'],
+        from: 'RAN Logistics <onboarding@resend.dev>',
+        to: [createUserDto.email],
         subject: `Nuevo usuario registrado ${createUserDto.username}`,
         html: `
       <!DOCTYPE html>
@@ -132,7 +137,7 @@ export class UsersService {
                       <tr>
                         <td width="125" style="padding:9px 0;color:#64748b;font-weight:bold;">Nombre completo</td>
                         <td style="padding:9px 0;color:#1e293b;">
-                          ${createUserDto.first_name} + ${" "} + ${createUserDto.last_name} 
+                          ${createUserDto.first_name} ${" "} ${createUserDto.last_name} 
                         </td>
                       </tr>
 

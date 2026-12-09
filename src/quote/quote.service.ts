@@ -13,7 +13,7 @@ import { dynamodb } from '../aws-config/dynamoDB_ranlogistics.js';
 import { CreateQuoteDto } from './dto/create-quote.dto.js';
 import { QuoteResponseDto } from './dto/quote-response.dto.js';
 import type { DatosQuote, Quote } from './entities/quote.entity.js';
-import { renderQuoteEmail } from './quote-email.template.js';
+import { buildQuoteEmail } from './quote-email.template.js';
 
 @Injectable()
 export class QuoteService {
@@ -22,6 +22,16 @@ export class QuoteService {
   constructor(private readonly config: ConfigService) {}
 
   async create(id: string, dto: CreateQuoteDto): Promise<QuoteResponseDto> {
+    const tabla = this.getTableQuote();
+    await this.verifyRecaptcha(dto.recaptchaToken);
+
+    const quote = await this.save(tabla, this.buildQuote(id, dto));
+    if (!quote.notificadoEn) await this.notify(tabla, quote);
+
+    return { id: quote.id, creadoEn: quote.creadoEn };
+  }
+
+  private getTableQuote(): string {
     const tabla = this.config.get<string>('TABLE_QUOTE');
     if (!tabla) {
       this.logger.error('Falta TABLE_QUOTE');
@@ -29,9 +39,10 @@ export class QuoteService {
         'El envío no está disponible en este momento.',
       );
     }
+    return tabla;
+  }
 
-    await this.verifyRecaptcha(dto.recaptchaToken);
-
+  private buildQuote(id: string, dto: CreateQuoteDto): Quote {
     const datos: DatosQuote = {
       tipoSolicitud: dto.tipoSolicitud,
       nombres: dto.nombres,
@@ -52,16 +63,12 @@ export class QuoteService {
       }),
     };
 
-    const quote = await this.save(tabla, {
+    return {
       ...datos,
       id,
       huella: createHash('sha256').update(JSON.stringify(datos)).digest('hex'),
       creadoEn: new Date().toISOString(),
-    });
-
-    if (!quote.notificadoEn) await this.notify(tabla, quote);
-
-    return { id: quote.id, creadoEn: quote.creadoEn };
+    };
   }
 
   private async verifyRecaptcha(token: string) {
@@ -102,47 +109,48 @@ export class QuoteService {
   }
 
   private async save(tabla: string, quote: Quote): Promise<Quote> {
-    let existente: Quote | undefined;
     try {
-      try {
-        await dynamodb.send(
-          new PutCommand({
-            TableName: tabla,
-            Item: quote,
-            ConditionExpression: 'attribute_not_exists(id)',
-          }),
-        );
-        return quote;
-      } catch (error) {
-        if (
-          !(error instanceof Error) ||
-          error.name !== 'ConditionalCheckFailedException'
-        ) {
-          throw error;
-        }
-        const result = await dynamodb.send(
-          new GetCommand({
-            TableName: tabla,
-            Key: { id: quote.id },
-            ConsistentRead: true,
-          }),
-        );
-        existente = result.Item as Quote | undefined;
-        if (!existente) throw new Error('Solicitud existente no encontrada');
+      await dynamodb.send(
+        new PutCommand({
+          TableName: tabla,
+          Item: quote,
+          ConditionExpression: 'attribute_not_exists(id)',
+        }),
+      );
+      return quote;
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        error.name !== 'ConditionalCheckFailedException'
+      ) {
+        throw this.storageError(quote.id);
       }
-    } catch {
-      this.logger.error(
-        `No se pudo guardar o recuperar la solicitud ${quote.id}`,
-      );
-      throw new ServiceUnavailableException(
-        'No se pudo registrar la solicitud. Inténtalo nuevamente.',
-      );
     }
 
+    const existente = await this.findOneById(tabla, quote.id);
     if (existente.huella !== quote.huella) {
       throw new ConflictException('La clave ya se usó con otros datos.');
     }
     return existente;
+  }
+
+  private async findOneById(tabla: string, id: string): Promise<Quote> {
+    try {
+      const result = await dynamodb.send(
+        new GetCommand({ TableName: tabla, Key: { id }, ConsistentRead: true }),
+      );
+      if (result.Item) return result.Item as Quote;
+    } catch {
+      throw this.storageError(id);
+    }
+    throw this.storageError(id);
+  }
+
+  private storageError(id: string) {
+    this.logger.error(`No se pudo guardar o recuperar la solicitud ${id}`);
+    return new ServiceUnavailableException(
+      'No se pudo registrar la solicitud. Inténtalo nuevamente.',
+    );
   }
 
   private async notify(tabla: string, quote: Quote) {
@@ -151,33 +159,8 @@ export class QuoteService {
       const from = this.config.get<string>('QUOTE_EMAIL_FROM');
       if (!apiKey || !from) throw new Error('Falta configuración de correo');
 
-      const tipo =
-        quote.tipoSolicitud === 'cotizacion' ? 'Cotización' : 'Asesoría';
-      const campos = [
-        ['Referencia', quote.id],
-        ['Nombre', `${quote.nombres} ${quote.apellidos}`],
-        ['Correo', quote.email],
-        ['Teléfono', quote.telefono],
-        ['Empresa', quote.empresa],
-        ['RUC', quote.ruc],
-        ['Servicio', quote.servicio],
-        ['Origen', quote.origen],
-        ['Destino', quote.destino],
-        ['Mercancía', quote.mercancia],
-        ['Peso (kg)', quote.pesoKg],
-        ['Volumen (m³)', quote.volumenM3],
-      ] as const;
       const { error } = await new Resend(apiKey).emails.send(
-        {
-          from,
-          to: quote.email,
-          subject: `Solicitud recibida · ${tipo} · ${quote.id}`,
-          html: renderQuoteEmail(tipo, campos, quote.mensaje),
-          text: [...campos, ['Mensaje', quote.mensaje] as const]
-            .filter(([, valor]) => valor !== undefined)
-            .map(([etiqueta, valor]) => `${etiqueta}: ${valor}`)
-            .join('\n'),
-        },
+        { from, to: quote.email, ...buildQuoteEmail(quote) },
         { idempotencyKey: `quote/${quote.id}` },
       );
 

@@ -11,13 +11,8 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 
 import { dynamodb } from '../aws-config/dynamoDB_ranlogistics.js';
-import {
-  DeleteCommand,
-  GetCommand,
-  PutCommand,
-  UpdateCommand,
-} from '@aws-sdk/lib-dynamodb';
-import { ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { ListContactDto } from './dto/list-contact.dto.js';
 
 @Injectable()
 export class ContactService {
@@ -243,8 +238,26 @@ export class ContactService {
     return item;
   }
 
-  findAll() {
-    return `This action returns all contact`;
+  async findAll({ limit = 25, cursor }: ListContactDto) {
+    try {
+      const page = await dynamodb.send(
+        new ScanCommand({
+          TableName: this.getTableContact(),
+          Limit: limit,
+          ExclusiveStartKey: cursor ? { id: cursor } : undefined,
+        }),
+      );
+
+      return {
+        items: page.Items ?? [],
+        nextCursor: page.LastEvaluatedKey?.id ?? null,
+      };
+    } catch (error) {
+      console.error('ERROR DynamoDB al listar contactos:', error);
+      throw new InternalServerErrorException(
+        'Error al listar los contactos registrados.',
+      );
+    }
   }
 
   findOne(id: number) {
